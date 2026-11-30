@@ -20,7 +20,7 @@ The folder also includes `abbass-mokashar-signature.html`, a finished standalone
 - Email-safe table structure with inline styles
 - Web-safe Arial fallback, with no external font dependency
 - Official AUS logo supplied by the team, with a matching public website asset used in outgoing email
-- PNG delivery for broader Outlook compatibility; `aus-logo.png` is included for future hosting on the AUS domain
+- Direct official AUS Webflow logo URL with no third-party conversion proxy; `aus-logo.png` remains included as a local fallback asset
 - Neutral charcoal, white, and crimson palette with no large blue panel
 - Email-safe contact and social icon markers
 - Fixed-size PNG icons in zero-line-height table cells to reduce Gmail/Outlook spacing differences
