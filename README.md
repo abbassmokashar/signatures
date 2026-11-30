@@ -1,6 +1,6 @@
 # AUS email signature
 
-Open `index.html` in a browser. Enter only the team member's full name and job title, compare the six versions, then copy the selected version into the mail account's signature settings. All AUS contact information and brand elements are locked for consistency.
+Open `index.html` in a browser. Enter only the team member's full name and job title, compare the eight versions, then copy the selected version into the mail account's signature settings. All AUS contact information and brand elements are locked for consistency.
 
 - **Version 1 — Compact:** the recommended mobile-first option.
 - **Version 2 — Executive banner:** a wider AUS alternative inspired by the supplied institutional example.
@@ -8,6 +8,8 @@ Open `index.html` in a browser. Enter only the team member's full name and job t
 - **Version 4 — Executive portrait:** a balanced institutional layout with a compact, professionally framed portrait and a navy logo header.
 - **Version 5 — Ranking footer:** a fluid full-width design without an employee portrait, featuring both 2026 QS Business Masters ranking badges.
 - **Version 6 — Ranking portrait:** a fluid full-width design combining the selected employee portrait with both 2026 QS ranking badges.
+- **Version 7 — Rayan portrait:** a dedicated adaptation of Version 3 using Rayan Abdallah's portrait and two direct telephone numbers.
+- **Version 8 — Rayan executive portrait:** a dedicated adaptation of Version 4 using Rayan Abdallah's portrait and two direct telephone numbers.
 
 Versions 3, 4, and 6 share an optimized media library of 11 transparent-background AUS team portraits. Abbass Mokashar is selected in the example. Users can choose another team member, remove the portrait, or upload their own image. Uploaded JPG, PNG, and WebP files are processed locally in the browser: the background is removed and the portrait is trimmed and resized to the same 320 × 400 transparent PNG format as the library.
 
@@ -27,6 +29,7 @@ The folder also includes `abbass-mokashar-signature.html`, a finished standalone
 - Automatic upload processing uses `@imgly/background-removal` 1.7.0 in the browser; its small processing model now preloads in the background as soon as the page becomes idle and is cached for later visits
 - Versions 5 and 6 use a 100% fluid table width so the footer fills the available desktop or mobile email pane
 - Both supplied 2026 QS Business Masters ranking badges are included in Versions 5 and 6; copied signatures use the official AUS Webflow CDN image URLs, with local PNG copies retained for offline preview
+- Versions 7 and 8 are fixed Rayan Abdallah templates and are not changed by the team-member editor or media-library selection
 - Clickable email, phone, website, LinkedIn, and Instagram links
 
 ## Gmail
