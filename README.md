@@ -2,6 +2,8 @@
 
 Open `index.html` in a browser. Enter only the team member's full name and job title, compare the eight versions, then copy the selected version into the mail account's signature settings. All AUS contact information and brand elements are locked for consistency.
 
+For HubSpot, open `hubspot.html`. It includes the same editor, media library, and eight signatures, with an additional **Copy HTML** button for every design. The exported fragment uses inline email styles, table layouts, and absolute hosted image URLs so it can be pasted into HubSpot's signature HTML editor.
+
 - **Version 1 — Compact:** the recommended mobile-first option.
 - **Version 2 — Executive banner:** a wider AUS alternative inspired by the supplied institutional example.
 - **Version 3 — Portrait:** a people-focused option with an optional employee headshot.
@@ -39,5 +41,9 @@ Settings → See all settings → General → Signature. Create a signature, pas
 ## Outlook / Hotmail
 
 Settings → Accounts → Signatures. Create or edit a signature, paste, then save.
+
+## HubSpot
+
+Settings → General → Email → Manage email signatures. Create or edit a signature, click **HTML**, paste the code copied from `hubspot.html`, then save. Use a hosted media-library portrait for reliable delivery; a browser-only custom upload is not publicly hosted.
 
 Always send a test message to both a desktop and a mobile inbox before rolling the signature out to the team.
