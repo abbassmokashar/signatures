@@ -4,6 +4,8 @@ Open `index.html` in a browser. Enter only the team member's full name and job t
 
 For HubSpot, open `hubspot.html`. It includes the same editor, media library, and eight signatures, with an additional **Copy HTML** button for every design. The exported fragment uses inline email styles, table layouts, and absolute hosted image URLs so it can be pasted into HubSpot's signature HTML editor.
 
+Open `email-templates.html` to build four HubSpot-ready admissions templates: the annual intake follow-up and Bachelor, Master, or Doctorate pathway welcomes. The builder supports HubSpot personalization tokens, editable program and adviser details, the January/April/July/October intake cycle, April as the default open intake, copyable subjects, formatted email copying, and raw HTML export. The three pathway templates include their supplied hosted ticket graphics.
+
 - **Version 1 — Compact:** the recommended mobile-first option.
 - **Version 2 — Executive banner:** a wider AUS alternative inspired by the supplied institutional example.
 - **Version 3 — Portrait:** a people-focused option with an optional employee headshot.
