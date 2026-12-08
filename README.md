@@ -15,7 +15,7 @@ Open `email-templates.html` to build four HubSpot-ready admissions templates: th
 - **Version 7 — Rayan portrait:** a dedicated adaptation of Version 3 using Rayan Abdallah's portrait and two direct telephone numbers.
 - **Version 8 — Rayan executive portrait:** a dedicated adaptation of Version 4 using Rayan Abdallah's portrait and two direct telephone numbers.
 
-Versions 3, 4, and 6 share an optimized media library of 11 transparent-background AUS team portraits. Abbass Mokashar is selected in the example. Users can choose another team member, remove the portrait, or upload their own image. Uploaded JPG, PNG, and WebP files are processed locally in the browser: the background is removed and the portrait is trimmed and resized to the same 320 × 400 transparent PNG format as the library.
+Versions 3, 4, and 6 share an optimized media library of 11 transparent-background AUS team portraits. Abbass Mokashar is selected in the example. Users can choose another team member, remove the portrait, or upload their own image. Uploaded JPG, PNG, and WebP files are processed locally in the browser: the background is removed, the portrait is trimmed, and separate transparent WebP files are created for the preview and for Gmail-safe copying.
 
 The folder also includes `abbass-mokashar-signature.html`, a finished standalone example based on the details in the previous signature.
 
@@ -29,7 +29,7 @@ The folder also includes `abbass-mokashar-signature.html`, a finished standalone
 - Email-safe contact and social icon markers
 - Fixed-size PNG icons in zero-line-height table cells to reduce Gmail/Outlook spacing differences
 - No JavaScript, SVG, CSS grid/flex, background images, or icon fonts inside the copied signature
-- Hosted team-library photos are preferred for consistent delivery; a custom upload is embedded and should be verified with a test email
+- Hosted team-library photos remain preferred for consistent delivery; custom uploads are automatically compressed and checked against Gmail's 10,000-character signature limit before copying
 - Automatic upload processing uses `@imgly/background-removal` 1.7.0 in the browser; its small processing model now preloads in the background as soon as the page becomes idle and is cached for later visits
 - Versions 5 and 6 use a 100% fluid table width so the footer fills the available desktop or mobile email pane
 - Both supplied 2026 QS Business Masters ranking badges are included in Versions 5 and 6; copied signatures use the official AUS Webflow CDN image URLs, with local PNG copies retained for offline preview
