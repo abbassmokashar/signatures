@@ -6,6 +6,8 @@ For HubSpot, open `hubspot.html`. It includes the same editor, media library, an
 
 Open `email-templates.html` to build four HubSpot-ready admissions templates: the annual intake follow-up and Bachelor, Master, or Doctorate pathway welcomes. The builder supports HubSpot personalization tokens, editable program and adviser details, the January/April/July/October intake cycle, April as the default open intake, copyable subjects, formatted email copying, and raw HTML export. The three pathway templates recreate their supplied ticket designs with email-safe HTML tables and fixed pathway details instead of flattened ticket screenshots.
 
+Open `recruitment-email-library.html` for the separate password-protected, policy-reviewed recruitment library generated from the first worksheet of the supplied policy workbook. It contains 125 searchable and editable drafts, supports formatted copying for HubSpot Sales templates, provides a raw HTML fragment option, and embeds a hidden template code plus content fingerprint in every copied email. The browser downloads only AES-256-GCM ciphertext and decrypts it locally after the team password is entered. The trace marker identifies the source template and content version but is not a cryptographic sender signature.
+
 - **Version 1 — Compact:** the recommended mobile-first option.
 - **Version 2 — Executive banner:** a wider AUS alternative inspired by the supplied institutional example.
 - **Version 3 — Portrait:** a people-focused option with an optional employee headshot.
