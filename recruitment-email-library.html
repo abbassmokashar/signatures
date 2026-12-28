@@ -49,8 +49,9 @@
         <div class="meta"><span class="pill" id="selectedSender">—</span><span class="pill" id="selectedType">—</span><span class="pill warning" id="selectedStatus">—</span></div>
       </header>
       <div class="editor-body">
-        <p class="instructions"><strong>HubSpot Sales:</strong> edit the subject and body, then use <strong>Copy for HubSpot Sales</strong> and paste into a template created from scratch. Replace square-bracket placeholders with HubSpot personalization or placeholder tokens inside HubSpot before saving.</p>
+        <p class="instructions" id="hubspotInstructions"></p>
         <div class="editor-fields">
+          <div class="full"><label for="sendMode">HubSpot sending method</label><select id="sendMode" style="width:100%;padding:10px;font:inherit;" disabled><option value="sales">Sales · one-to-one</option><option value="marketing">Marketing · campaign or workflow</option></select></div>
           <div class="full"><label for="subject">Subject</label><input id="subject" disabled></div>
           <div><label for="senderName">Sender name</label><input id="senderName" value="[sender name]" disabled></div>
           <div><label for="senderTitle">Sender title or team</label><input id="senderTitle" disabled></div>
@@ -60,6 +61,7 @@
         <div class="actions">
           <button id="copySales" disabled>Copy for HubSpot Sales</button>
           <button class="secondary" id="copyHtml" disabled>Copy HTML fragment</button>
+          <button id="copyMarketing" hidden disabled>Copy HubSpot Marketing template</button>
           <button class="tertiary" id="copySubject" disabled>Copy subject</button>
           <button class="tertiary" id="resetTemplate" disabled>Reset edits</button>
           <span class="status" id="copyStatus"></span>
@@ -83,7 +85,7 @@
   const CATEGORY_LABELS={INQ:'General inquiries',FUP:'Follow-up',BSC:'Bachelor programmes',MSC:'Master programmes',DBA:'Doctorate programmes',DIP:'Diploma programmes',APP:'Applications',REV:'Application review',DEC:'Decisions',ADV:'Advising',EVT:'Events',ENR:'Enrolment and finance',ARR:'Arrival and immigration'};
   const state={templates:[],selected:null,originalSubject:'',originalBody:''};
   const $=id=>document.getElementById(id);
-  const escapeHtml=value=>String(value??'').replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
+  const escapeHtml=value=>String(value??'').replace(/[&<>"'{}]/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;','{':'&#123;','}':'&#125;'}[char]));
   const categoryCode=code=>(String(code).split('-')[1]||'').toUpperCase();
   const categoryLabel=code=>CATEGORY_LABELS[categoryCode(code)]||categoryCode(code)||'Other';
   const fromBase64=value=>Uint8Array.from(atob(value),char=>char.charCodeAt(0));
@@ -92,27 +94,83 @@
   function linkify(text){return escapeHtml(text).replace(/(https?:\/\/[^\s<]+)/g,url=>{const clean=url.replace(/[.,;:!?)]$/,'');const suffix=url.slice(clean.length);return `<a href="${clean}" style="color:#830000;text-decoration:underline;">${clean}</a>${suffix}`})}
   function bodyToHtml(body){return String(body||'').trim().split(/\n\s*\n/).filter(Boolean).map(block=>`<p style="margin:0 0 15px;font-family:Inter,Arial,Helvetica,sans-serif;font-size:14px;line-height:22px;color:#20242c;">${linkify(block).replace(/\n/g,'<br>')}</p>`).join('')}
   function plainEmail(){return `${$('subject').value}\n\n${$('body').value}\n\n${$('senderName').value}\n${$('senderTitle').value}\n${$('replyEmail').value}\nAmerican Institute of Applied Sciences in Switzerland\nwww.aus.swiss`}
-  function buildEmail(exportMode=false,identity='AUSMAIL-PREVIEW'){
+  function defaultSendMode(template){
+    const eventOutreach=['AUS-EVT-01','AUS-EVT-04','AUS-EVT-05'];
+    return template.messageType==='Opt-in nurture'||eventOutreach.includes(template.code)?'marketing':'sales';
+  }
+
+  function subscriptionFooter(mode){
+    if(mode==='sales')return '';
+    const buttonStyle='display:inline-block;margin:4px 3px;padding:9px 12px;border:1px solid #830000;border-radius:5px;color:#830000;font-family:Inter,Arial,sans-serif;font-size:12px;line-height:18px;font-weight:bold;text-decoration:none;';
+    const buttons=[['Manage preferences','unsubscribe_link'],['Unsubscribe','unsubscribe_link_all']];
+    const controls=buttons.map(([label,token])=>mode==='marketing'
+      ?`<a class="hubspot-mergetag" data-unsubscribe="true" href="{{ ${token} }}" style="${buttonStyle}">${label}</a>`
+      :`<span style="${buttonStyle}">${label}</span>`).join(' ');
+    const address=mode==='marketing'
+      ? '{{ site_settings.company_name }} · {{ site_settings.company_street_address_1 }} {{ site_settings.company_street_address_2 }} · {{ site_settings.company_zip }} {{ site_settings.company_city }} {{ site_settings.company_state }} · {{ site_settings.company_country }}'
+      : 'American Institute of Applied Sciences in Switzerland · Chemin du Levant 5 · 1814 La Tour-de-Peilz, Switzerland';
+    return `<tr><td align="center" bgcolor="#f8f5f5" style="padding:12px;background-color:#f8f5f5;color:#10213F;font:11px/16px Arial,sans-serif;">${controls}<div style="padding-top:5px;">${address}</div></td></tr>`;
+  }
+
+  function buildEmail(exportMode=false,identity='AUSMAIL-PREVIEW',mode='sales'){
     if(!state.selected)return '';
     const template=state.selected,assetBase=exportMode?HOSTED_ASSET_BASE:LOCAL_ASSET_BASE,subject=$('subject').value.trim(),body=$('body').value.trim(),senderName=$('senderName').value.trim()||'[sender name]',senderTitle=$('senderTitle').value.trim()||template.sender,replyEmail=$('replyEmail').value.trim()||'info@aus.swiss';
     const safeCode=escapeHtml(template.code),safeIdentity=escapeHtml(identity),trace=`aus_template=${encodeURIComponent(template.code)}&aus_identity=${encodeURIComponent(identity)}`,shield=`${assetBase}${BRAND_ASSETS.shield}?${trace}`,building=`${assetBase}${BRAND_ASSETS.building}?${trace}`;
-    return `<!-- ${safeIdentity} --><table role="presentation" id="aus-email-${safeCode}" title="${safeIdentity}" data-aus-template="${safeCode}" data-aus-identity="${safeIdentity}" width="100%" cellpadding="0" cellspacing="0" border="0" style="width:100%;border-collapse:collapse;background-color:#f1f2f4;"><tr><td align="center" style="padding:12px 4px;"><table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0" style="width:100%;max-width:600px;border-collapse:collapse;background-color:#ffffff;border:1px solid #dde0e5;"><tr><td style="display:none!important;visibility:hidden;opacity:0;color:transparent;font-size:0;line-height:0;max-height:0;max-width:0;overflow:hidden;mso-hide:all;">${safeIdentity}</td></tr><tr><td bgcolor="#10213F" style="padding:20px 24px;background-color:#10213F;border-bottom:5px solid #830000;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="width:100%;border-collapse:collapse;"><tr><td width="74" valign="middle" style="width:74px;padding-right:15px;"><img src="${shield}" width="62" alt="AUS" style="display:block;width:62px;height:auto;border:0;outline:none;"></td><td valign="middle" style="font-family:Inter,Arial,sans-serif;color:#ffffff;"><div style="font-size:10px;line-height:14px;font-weight:700;letter-spacing:1.2px;text-transform:uppercase;color:#ffffff;">AUS recruitment · ${safeCode}</div><div style="padding-top:3px;font-family:'Playfair Display',Georgia,serif;font-size:25px;line-height:30px;font-weight:700;color:#ffffff;">Admissions &amp; Student Support</div><div style="padding-top:4px;font-size:10px;line-height:14px;color:#d7dce6;">American Institute of Applied Sciences in Switzerland</div></td><td width="150" align="right" valign="middle" style="width:150px;padding-left:12px;"><img src="${building}" width="140" alt="AUS campus" style="display:block;width:140px;max-width:100%;height:auto;border:0;outline:none;opacity:.34;"></td></tr></table></td></tr><tr><td style="padding:28px 28px 13px;font-family:Inter,Arial,Helvetica,sans-serif;color:#20242c;">${bodyToHtml(body)}</td></tr><tr><td bgcolor="#10213F" style="padding:18px 24px;background-color:#10213F;border-top:4px solid #830000;font-family:Inter,Arial,sans-serif;color:#ffffff;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="width:100%;border-collapse:collapse;"><tr><td valign="top" style="font-size:11px;line-height:17px;color:#ffffff;"><strong style="font-size:14px;line-height:20px;">${escapeHtml(senderName)}</strong><br><span style="color:#d7dce6;">${escapeHtml(senderTitle)}</span><br><a href="mailto:${escapeHtml(replyEmail)}" style="color:#ffffff;text-decoration:none;">${escapeHtml(replyEmail)}</a><br><a href="https://www.aus.swiss/" style="color:#ffffff;text-decoration:none;">www.aus.swiss</a></td><td align="right" valign="top" style="font-size:10px;line-height:16px;color:#d7dce6;">Swiss business education<br>Founded in 1991<br>Chemin du Levant 5<br>1814 La Tour-de-Peilz, Switzerland</td></tr></table></td></tr></table></td></tr></table>`;
+    return `<!-- ${safeIdentity} --><table role="presentation" id="aus-email-${safeCode}" title="${safeIdentity}" data-aus-template="${safeCode}" data-aus-identity="${safeIdentity}" width="100%" cellpadding="0" cellspacing="0" border="0" style="width:100%;border-collapse:collapse;background-color:#f1f2f4;"><tr><td align="center" style="padding:12px 4px;"><table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0" style="width:100%;max-width:600px;border-collapse:collapse;background-color:#ffffff;border:1px solid #dde0e5;"><tr><td style="display:none!important;visibility:hidden;opacity:0;color:transparent;font-size:0;line-height:0;max-height:0;max-width:0;overflow:hidden;mso-hide:all;">${safeIdentity}</td></tr><tr><td bgcolor="#10213F" style="padding:20px 16px;background-color:#10213F;border-bottom:5px solid #830000;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="width:100%;border-collapse:collapse;"><tr><td width="13%" valign="middle" style="width:13%;"><img src="${shield}" width="62" alt="AUS" style="display:block;width:100%;max-width:62px;height:auto;border:0;outline:none;"></td><td valign="middle" style="padding:0 8px;font-family:Inter,Arial,sans-serif;color:#ffffff;"><div style="font-size:10px;line-height:14px;font-weight:700;letter-spacing:1.2px;text-transform:uppercase;color:#ffffff;">AUS recruitment</div><div style="padding-top:3px;font-family:'Playfair Display',Georgia,serif;font-size:22px;line-height:27px;font-weight:700;color:#ffffff;">Admissions &amp; Student Support</div><div style="padding-top:4px;font-size:10px;line-height:14px;color:#d7dce6;">American Institute of Applied Sciences in Switzerland</div></td><td width="26%" align="right" valign="middle" style="width:26%;"><img src="${building}" width="140" alt="AUS campus" style="display:block;width:100%;max-width:140px;height:auto;border:0;outline:none;opacity:.34;"></td></tr></table></td></tr><tr><td style="padding:28px 28px 13px;font-family:Inter,Arial,Helvetica,sans-serif;color:#20242c;overflow-wrap:anywhere;">${bodyToHtml(body)}</td></tr><tr><td bgcolor="#10213F" style="padding:18px 16px;background-color:#10213F;border-top:4px solid #830000;font-family:Inter,Arial,sans-serif;color:#ffffff;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="width:100%;border-collapse:collapse;"><tr><td width="50%" valign="top" style="width:50%;overflow-wrap:anywhere;font-size:11px;line-height:17px;color:#ffffff;"><strong style="font-size:14px;line-height:20px;">${escapeHtml(senderName)}</strong><br><span style="color:#d7dce6;">${escapeHtml(senderTitle)}</span><br><a href="mailto:${escapeHtml(replyEmail)}" style="color:#ffffff;text-decoration:none;">${escapeHtml(replyEmail)}</a><br><a href="https://www.aus.swiss/" style="color:#ffffff;text-decoration:none;">www.aus.swiss</a></td><td width="50%" align="right" valign="top" style="width:50%;padding-left:8px;font-size:10px;line-height:16px;color:#d7dce6;">Swiss business education<br>Founded in 1991<br>Chemin du Levant 5<br>1814 La Tour-de-Peilz, Switzerland</td></tr></table></td></tr>${subscriptionFooter(mode)}</table></td></tr></table>`;
   }
-  function setControls(enabled){['subject','senderName','senderTitle','replyEmail','body','copySales','copyHtml','copySubject','resetTemplate'].forEach(id=>$(id).disabled=!enabled)}
+
+  function buildMarketingTemplate(identity){
+    const body=buildEmail(true,identity,'marketing');
+    return `<!--
+  templateType: email
+  isAvailableForNewContent: true
+-->
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ content.body.subject }}</title>
+</head>
+<body style="margin:0;padding:0;">
+${body}
+</body>
+</html>`;
+  }
+  function setControls(enabled){['subject','senderName','senderTitle','replyEmail','body','sendMode','copyMarketing','copySales','copyHtml','copySubject','resetTemplate'].forEach(id=>$(id).disabled=!enabled)}
   function populateFilters(){const categories=[...new Set(state.templates.map(t=>categoryCode(t.code)))].filter(Boolean).sort();$('category').insertAdjacentHTML('beforeend',categories.map(code=>`<option value="${escapeHtml(code)}">${escapeHtml(CATEGORY_LABELS[code]||code)}</option>`).join(''));const types=[...new Set(state.templates.map(t=>t.messageType))].filter(Boolean).sort();$('messageType').insertAdjacentHTML('beforeend',types.map(type=>`<option value="${escapeHtml(type)}">${escapeHtml(type)}</option>`).join(''))}
   function filteredTemplates(){const query=$('search').value.trim().toLowerCase(),category=$('category').value,type=$('messageType').value;return state.templates.filter(template=>(!category||categoryCode(template.code)===category)&&(!type||template.messageType===type)&&(!query||[template.code,template.name,template.subject,template.body,template.sender].some(value=>String(value).toLowerCase().includes(query))))}
   function renderList(){const templates=filteredTemplates();$('libraryCount').textContent=`${templates.length} of ${state.templates.length} templates`;$('templateList').innerHTML=templates.length?templates.map(template=>`<button type="button" class="template-option ${state.selected?.code===template.code?'active':''}" data-code="${escapeHtml(template.code)}"><span class="option-code">${escapeHtml(template.code)} · ${escapeHtml(categoryLabel(template.code))}</span><span class="option-name">${escapeHtml(template.name)}</span><span class="option-subject">${escapeHtml(template.subject)}</span></button>`).join(''):'<div class="empty">No templates match these filters.</div>';$('templateList').querySelectorAll('[data-code]').forEach(button=>button.addEventListener('click',()=>selectTemplate(button.dataset.code)))}
-  function selectTemplate(code){const template=state.templates.find(item=>item.code===code);if(!template)return;state.selected=template;state.originalSubject=template.subject;state.originalBody=stripStandardSignoff(template.body);$('selectedCode').textContent=template.code;$('selectedName').textContent=template.name.replace(/^\S+\s*\|\s*/,'');$('selectedSender').textContent=template.sender;$('selectedType').textContent=template.messageType;$('selectedStatus').textContent=template.approvalStatus;$('subject').value=state.originalSubject;$('body').value=state.originalBody;$('senderName').value='[sender name]';$('senderTitle').value=template.sender;$('replyEmail').value='info@aus.swiss';$('traceCode').textContent='Generated when copied';$('copyStatus').textContent='';setControls(true);renderList();renderPreview();document.querySelector('.editor').scrollIntoView({behavior:'smooth',block:'start'})}
-  function renderPreview(){$('preview').innerHTML=buildEmail(false,`AUSMAIL-PREVIEW:${state.selected?.code||''}`)}
+  function selectTemplate(code){const template=state.templates.find(item=>item.code===code);if(!template)return;state.selected=template;$('sendMode').value=defaultSendMode(template);state.originalSubject=template.subject;state.originalBody=stripStandardSignoff(template.body);$('selectedCode').textContent=template.code;$('selectedName').textContent=template.name.replace(/^\S+\s*\|\s*/,'');$('selectedSender').textContent=template.sender;$('selectedType').textContent=template.messageType;$('selectedStatus').textContent=template.approvalStatus;$('subject').value=state.originalSubject;$('body').value=state.originalBody;$('senderName').value='[sender name]';$('senderTitle').value=template.sender;$('replyEmail').value='info@aus.swiss';$('traceCode').textContent='Generated when copied';$('copyStatus').textContent='';setControls(true);renderList();renderPreview();document.querySelector('.editor').scrollIntoView({behavior:'smooth',block:'start'})}
+  function renderPreview(){
+    const marketing=$('sendMode').value==='marketing';
+    $('copySales').hidden=marketing;
+    $('copyHtml').hidden=marketing;
+    $('copyMarketing').hidden=!marketing;
+    $('hubspotInstructions').textContent=marketing
+      ? 'Copy the coded template into a HubSpot Design Manager email file. In Marketing Email, choose the published template, set the subscription type and subject, then preview as a contact. HubSpot fills in both subscription links at send time.'
+      : 'Paste the formatted copy into a new HubSpot Sales template. For one-to-one sends that need an opt-out, enable Include unsubscribe link in HubSpot’s email settings. Recipients can manage preferences from HubSpot’s unsubscribe page.';
+    $('preview').innerHTML=buildEmail(false,`AUSMAIL-PREVIEW:${state.selected?.code||''}`,marketing?'preview':'sales');
+  }
   async function fingerprint(){const input=[state.selected.code,$('subject').value.trim(),$('body').value.trim(),$('senderTitle').value.trim()].join('\n');const bytes=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(input));return [...new Uint8Array(bytes)].map(byte=>byte.toString(16).padStart(2,'0')).join('').slice(0,16).toUpperCase()}
   async function issueIdentity(){const hash=await fingerprint();const identity=`AUSMAIL-V1:${state.selected.code}:${hash}`;$('traceCode').textContent=identity;return identity}
   async function copyText(text){try{await navigator.clipboard.writeText(text)}catch(error){const area=document.createElement('textarea');area.value=text;area.setAttribute('readonly','');area.style.position='fixed';area.style.left='-10000px';document.body.appendChild(area);area.select();document.execCommand('copy');area.remove()}}
   function fallbackFormattedCopy(html){const holder=document.createElement('div');holder.contentEditable='true';holder.style.position='fixed';holder.style.left='-10000px';holder.innerHTML=html;document.body.appendChild(holder);const range=document.createRange();range.selectNodeContents(holder);const selection=window.getSelection();selection.removeAllRanges();selection.addRange(range);document.execCommand('copy');selection.removeAllRanges();holder.remove()}
   async function copySales(){const identity=await issueIdentity(),html=buildEmail(true,identity);try{if(window.ClipboardItem&&navigator.clipboard?.write){await navigator.clipboard.write([new ClipboardItem({'text/html':new Blob([html],{type:'text/html'}),'text/plain':new Blob([plainEmail()],{type:'text/plain'})})])}else{throw new Error('fallback')}}catch(error){fallbackFormattedCopy(html)}$('copyStatus').textContent='Formatted Sales email copied.'}
   async function copyHtml(){const identity=await issueIdentity();await copyText(buildEmail(true,identity));$('copyStatus').textContent='HTML fragment copied.'}
+  async function copyMarketing(){
+    const identity=await issueIdentity();
+    await copyText(buildMarketingTemplate(identity));
+    $('copyStatus').textContent='Coded Marketing template copied.';
+  }
   async function copySubject(){await copyText($('subject').value.trim());$('copyStatus').textContent='Subject copied.'}
   function resetTemplate(){if(!state.selected)return;$('subject').value=state.originalSubject;$('body').value=state.originalBody;$('senderName').value='[sender name]';$('senderTitle').value=state.selected.sender;$('replyEmail').value='info@aus.swiss';$('traceCode').textContent='Generated when copied';$('copyStatus').textContent='Template reset.';renderPreview()}
   ['subject','senderName','senderTitle','replyEmail','body'].forEach(id=>$(id).addEventListener('input',()=>{renderPreview();$('copyStatus').textContent='';$('traceCode').textContent='Generated when copied'}));['search','category','messageType'].forEach(id=>$(id).addEventListener('input',renderList));$('copySales').addEventListener('click',copySales);$('copyHtml').addEventListener('click',copyHtml);$('copySubject').addEventListener('click',copySubject);$('resetTemplate').addEventListener('click',resetTemplate);
+  $('sendMode').addEventListener('change',()=>{
+    renderPreview();
+    $('copyStatus').textContent='';
+  });
+  $('copyMarketing').addEventListener('click',copyMarketing);
   $('unlockForm').addEventListener('submit',async event=>{event.preventDefault();const password=$('libraryPassword').value,button=$('unlockButton');$('unlockStatus').textContent='';button.disabled=true;button.textContent='Unlocking…';try{const data=await decryptLibrary(password);state.templates=data.templates||[];$('libraryPassword').value='';$('unlockCard').hidden=true;$('workspace').hidden=false;populateFilters();renderList();if(state.templates.length)selectTemplate(state.templates[0].code)}catch(error){$('unlockStatus').textContent=error.name==='OperationError'?'Incorrect password. Please try again.':error.message;if(error.name!=='OperationError')console.error(error)}finally{button.disabled=false;button.textContent='Unlock library'}});
 </script>
 </body>
