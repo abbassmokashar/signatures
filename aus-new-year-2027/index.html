@@ -28,10 +28,20 @@
     .secondary { background: white; color: #78150d; }
     a:focus-visible, button:focus-visible { outline: 3px solid #a96320; outline-offset: 3px; }
     #status { min-height: 24px; margin: 10px 0; }
+    #editor { margin-top: 18px; }
+    #editor h2 { margin-bottom: 6px; }
+    #editor p { margin: 0 0 13px; }
+    .editor-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; padding: 12px 0; }
+    .editor-fields details { grid-column: 1/-1; border-bottom: 1px solid #e4dbd4; padding: 6px 0; }
+    .editor-fields summary { cursor: pointer; font-weight: 750; }
+    .edit-field { min-width: 0; }
+    .edit-field label { display: block; font-weight: 650; margin-bottom: 3px; }
+    .edit-field input, .edit-field textarea { width: 100%; border: 1px solid #cfc3b9; border-radius: 6px; padding: 8px; font: inherit; color: inherit; }
+    .edit-field textarea { min-height: 88px; resize: vertical; }
     #preview { margin-top: 14px; }
     .preview-bar { display: flex; justify-content: space-between; gap: 10px; align-items: center; margin-bottom: 8px; }
     iframe { display: block; width: 100%; height: min(78vh, 960px); min-height: 420px; border: 1px solid #e4dbd4; border-radius: 12px; background: white; }
-    @media (max-width: 680px) { main { margin-top: 16px; } .cards { grid-template-columns: 1fr; } }
+    @media (max-width: 680px) { main { margin-top: 16px; } .cards, .editor-fields { grid-template-columns: 1fr; } }
   </style>
 </head>
 <body>
@@ -43,8 +53,8 @@
   </header>
 
   <div class="subject">
-    <p><strong>Suggested subject</strong><br><span id="subject">See you in 2027 | AUS</span></p>
-    <button type="button" class="secondary" id="copy-subject">Copy subject</button>
+    <p><strong id="subject-label">Suggested subject</strong><br><span id="subject">See you in 2027 | AUS</span></p>
+    <button type="button" class="secondary" id="copy-subject">Copy displayed subject</button>
   </div>
 
   <div class="cards">
@@ -52,14 +62,16 @@
       <h2 id="hubspot-title">HubSpot Marketing</h2>
       <p>For campaign sends. HubSpot inserts the recipient’s first name and subscription links.</p>
       <ol>
+        <li>Use <strong>Edit HubSpot text</strong> to change the wording, then click <strong>Preview HubSpot email</strong>. The preview opens below the editor and uses a sample greeting.</li>
         <li>Copy the HubSpot HTML into a coded email template in Design Manager, then publish the template.</li>
-        <li>Create a Marketing Email using the template. Set the subject, sender, office location and subscription type.</li>
+        <li>Create a Marketing Email with the published template. Copy the displayed subject into the Subject field and set the sender, office location and subscription type.</li>
         <li>Send a test to an internal contact and verify the greeting, links and inbox layout.</li>
       </ol>
       <div class="actions">
+        <button type="button" class="secondary" data-edit="hubspot" aria-controls="editor" aria-expanded="false">Edit HubSpot text</button>
         <button type="button" data-preview="hubspot" aria-controls="preview" aria-expanded="false">Preview HubSpot email</button>
         <button type="button" class="secondary" id="copy-hubspot">Copy HubSpot HTML</button>
-        <a class="button secondary" href="aus-new-year-2027.html" download>Download HTML</a>
+        <a class="button secondary" href="aus-new-year-2027.html" data-download="hubspot" download>Download HTML</a>
       </div>
     </section>
 
@@ -67,18 +79,31 @@
       <h2 id="regular-title">Regular email</h2>
       <p>For individual messages in Gmail, Outlook or other email apps. The greeting is “Dear AUS community,” and you can edit it after pasting.</p>
       <ol>
-        <li>Start a new message in HTML or rich-text mode and paste the formatted email into the body.</li>
-        <li>Enter the subject and adjust the greeting if needed.</li>
+        <li>Use <strong>Edit regular email text</strong>, then click <strong>Preview regular email</strong> to review your changes below.</li>
+        <li>Click <strong>Copy formatted email</strong> and paste into the message body in Gmail or Outlook. Use the standard paste command so the layout is included.</li>
+        <li>Copy the displayed subject into the Subject field. Use Download HTML if your email tool imports HTML files.</li>
         <li>Send yourself a test and check the images and links. Use HubSpot Marketing for mailing lists that need subscription controls.</li>
       </ol>
       <div class="actions">
+        <button type="button" class="secondary" data-edit="regular" aria-controls="editor" aria-expanded="false">Edit regular email text</button>
         <button type="button" data-preview="regular" aria-controls="preview" aria-expanded="false">Preview regular email</button>
         <button type="button" class="secondary" id="copy-regular">Copy formatted email</button>
-        <a class="button secondary" href="regular-email.html" download>Download HTML</a>
+        <a class="button secondary" href="regular-email.html" data-download="regular" download>Download HTML</a>
       </div>
     </section>
   </div>
   <p id="status" role="status"></p>
+
+  <section class="card" id="editor" aria-labelledby="editor-heading" hidden>
+    <h2 id="editor-heading" tabindex="-1">Edit email text</h2>
+    <p id="editor-note"></p>
+    <div id="editor-fields" class="editor-fields"></div>
+    <div class="actions">
+      <button type="button" id="preview-edits">Preview edited email</button>
+      <button type="button" class="secondary" id="copy-edited-subject">Copy this subject</button>
+      <button type="button" class="secondary" id="reset-edits">Restore original text</button>
+    </div>
+  </section>
 
   <section id="preview" aria-labelledby="preview-heading" hidden>
     <div class="preview-bar">
@@ -89,71 +114,6 @@
   </section>
 </main>
 
-<script>
-  const status = document.querySelector('#status');
-  const panel = document.querySelector('#preview');
-  const heading = document.querySelector('#preview-heading');
-  const frame = document.querySelector('#preview-frame');
-  const previewButtons = [...document.querySelectorAll('[data-preview]')];
-  const versions = {
-    hubspot: { title: 'HubSpot Marketing preview', preview: 'preview.html', source: 'aus-new-year-2027.html' },
-    regular: { title: 'Regular email preview', preview: 'regular-email.html', source: 'regular-email.html' },
-  };
-  let previewTrigger;
-
-  previewButtons.forEach(button => button.addEventListener('click', () => {
-    const version = versions[button.dataset.preview];
-    previewTrigger = button;
-    previewButtons.forEach(control => control.setAttribute('aria-expanded', String(control === button)));
-    frame.title = heading.textContent = version.title;
-    frame.src = version.preview;
-    panel.hidden = false;
-    heading.focus();
-  }));
-
-  document.querySelector('#close-preview').addEventListener('click', () => {
-    panel.hidden = true;
-    frame.removeAttribute('src');
-    previewTrigger?.setAttribute('aria-expanded', 'false');
-    previewTrigger?.focus();
-  });
-
-  async function readSource(version) {
-    const response = await fetch(versions[version].source);
-    if (!response.ok) throw new Error('Template unavailable');
-    return response.text();
-  }
-
-  function copy(button, action, success, fallback) {
-    document.querySelector(button).addEventListener('click', async () => {
-      try {
-        await action();
-        status.textContent = success;
-      } catch {
-        status.textContent = fallback;
-      }
-    });
-  }
-
-  copy('#copy-subject', () => navigator.clipboard.writeText(document.querySelector('#subject').textContent), 'Subject copied.', 'Select the subject above to copy it manually.');
-  copy('#copy-hubspot', () => {
-    const html = readSource('hubspot').then(text => new Blob([text], { type: 'text/plain' }));
-    if (window.ClipboardItem && navigator.clipboard?.write) {
-      return navigator.clipboard.write([new ClipboardItem({ 'text/plain': html })]);
-    }
-    return html.then(blob => blob.text()).then(text => navigator.clipboard.writeText(text));
-  }, 'HubSpot HTML copied.', 'Use Download HTML to get the HubSpot template.');
-  copy('#copy-regular', () => {
-    if (!window.ClipboardItem || !navigator.clipboard?.write) throw new Error('Formatted clipboard unavailable');
-    const source = readSource('regular');
-    const html = source.then(text => new Blob([text], { type: 'text/html' }));
-    const plain = source.then(text => {
-      const doc = new DOMParser().parseFromString(text, 'text/html');
-      doc.body.firstElementChild?.remove();
-      return new Blob([doc.body.textContent.replace(/\n[ \t]+/g, '\n').replace(/\n{3,}/g, '\n\n').trim()], { type: 'text/plain' });
-    });
-    return navigator.clipboard.write([new ClipboardItem({ 'text/html': html, 'text/plain': plain })]);
-  }, 'Formatted email copied. Paste into your message body.', 'Use Preview regular email to select and copy the design, or download the HTML.');
-</script>
+<script src="campaign-editor.js" defer></script>
 </body>
 </html>
