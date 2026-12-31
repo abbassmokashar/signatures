@@ -84,7 +84,7 @@ async function renderPreview(key) {
     'unsubscribe_link_all': '#preview-only',
   };
   return html.replace(/\{\{\s*([^{}]*?)\s*\}\}/g, (_, token) => (
-    token.startsWith('personalization_token(') ? 'there' : (sampleValues[token] ?? '')
+    sampleValues[token] ?? ''
   ));
 }
 
@@ -111,7 +111,7 @@ async function openEditor(key) {
   const fields = $('editor-fields');
   $('editor-heading').textContent = 'Edit ' + versions[key].name + ' text';
   $('editor-note').textContent = key === 'hubspot'
-    ? 'Edit the greeting prefix and email copy here. HubSpot inserts the first name. Use Preview edited email to see the updates. Changes stay in this tab until you reload.'
+    ? 'Edit the email copy here. In HubSpot, select [First Name] and insert a First Name token with the Personalize button. Changes stay in this tab until you reload.'
     : 'Edit the full greeting and email copy here. Use Preview edited email to see the updates. Changes stay in this tab until you reload.';
   const subject = makeField('subject', 'Email subject', draft.subject, false, value => {
     draft.subject = value;
@@ -128,7 +128,7 @@ async function openEditor(key) {
     for (const [id, label, multiline] of entries) {
       if (!original.has(id)) continue;
       const initial = original.get(id);
-      section.append(makeField(id, key === 'hubspot' && id === 'greeting' ? 'Greeting before first name' : label,
+      section.append(makeField(id, label,
         draft.edits.get(id) ?? initial, multiline, value => {
           if (value === initial) draft.edits.delete(id);
           else draft.edits.set(id, value);
@@ -191,14 +191,13 @@ const subjectCopyError = 'Select the displayed subject to copy it manually.';
 bind($('copy-subject'), () => navigator.clipboard.writeText(drafts[subjectVersion]?.subject ?? defaultSubject), 'Subject copied.', subjectCopyError);
 bind($('copy-edited-subject'), () => navigator.clipboard.writeText(drafts[editingVersion].subject), 'Edited subject copied.', subjectCopyError);
 
-bind($('copy-hubspot'), () => {
+bind($('copy-hubspot'), async () => {
   updateDisplayedSubject('hubspot');
-  const html = renderTemplate('hubspot');
-  if (window.ClipboardItem && navigator.clipboard?.write) {
-    return navigator.clipboard.write([new ClipboardItem({ 'text/plain': html.then(text => new Blob([text], { type: 'text/plain' })) })]);
-  }
-  return html.then(text => navigator.clipboard.writeText(text));
-}, 'HubSpot HTML copied. Paste it into a coded email template in Design Manager.', 'Use Download HTML to get the edited HubSpot template.');
+  const doc = new DOMParser().parseFromString(await renderTemplate('hubspot'), 'text/html');
+  doc.querySelector('[data-campaign-footer]')?.parentElement.remove();
+  const html = doc.body.querySelector('table').outerHTML;
+  await navigator.clipboard.writeText(html);
+}, 'Email body copied. Paste it into a HubSpot rich text module’s HTML/source view, then insert the First Name token in the visual editor.', 'Use Download coded template for the complete HTML file.');
 
 bind($('copy-regular'), () => {
   updateDisplayedSubject('regular');

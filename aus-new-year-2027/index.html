@@ -60,18 +60,19 @@
   <div class="cards">
     <section class="card" aria-labelledby="hubspot-title">
       <h2 id="hubspot-title">HubSpot Marketing</h2>
-      <p>For campaign sends. HubSpot inserts the recipient’s first name and subscription links.</p>
+      <p>For campaign sends in HubSpot Marketing. Insert the First Name token with HubSpot’s Personalize button.</p>
       <ol>
-        <li>Use <strong>Edit HubSpot text</strong> to change the wording, then click <strong>Preview HubSpot email</strong>. The preview opens below the editor and uses a sample greeting.</li>
-        <li>Copy the HubSpot HTML into a coded email template in Design Manager, then publish the template.</li>
-        <li>Create a Marketing Email with the published template. Copy the displayed subject into the Subject field and set the sender, office location and subscription type.</li>
+        <li>Use <strong>Edit HubSpot text</strong> to change the wording, then click <strong>Preview HubSpot email</strong>. The preview shows the [First Name] placeholder.</li>
+        <li>In a Marketing Email, open one rich text module’s HTML/source view. Use <strong>Copy for HubSpot content</strong> and paste it there. This copy contains the email body only.</li>
+        <li>In the visual editor, select <strong>[First Name]</strong> in the greeting. Click <strong>Personalize</strong>, choose Contact → First Name, and set a fallback such as “there”. Remove the placeholder after inserting the token.</li>
+        <li>Set the subject, sender, office location and subscription type in HubSpot. Its own footer supplies the unsubscribe and preferences links. The downloadable coded template is for Design Manager, not a rich text module.</li>
         <li>Send a test to an internal contact and verify the greeting, links and inbox layout.</li>
       </ol>
       <div class="actions">
         <button type="button" class="secondary" data-edit="hubspot" aria-controls="editor" aria-expanded="false">Edit HubSpot text</button>
         <button type="button" data-preview="hubspot" aria-controls="preview" aria-expanded="false">Preview HubSpot email</button>
-        <button type="button" class="secondary" id="copy-hubspot">Copy HubSpot HTML</button>
-        <a class="button secondary" href="aus-new-year-2027.html" data-download="hubspot" download>Download HTML</a>
+        <button type="button" class="secondary" id="copy-hubspot">Copy for HubSpot content</button>
+        <a class="button secondary" href="aus-new-year-2027.html" data-download="hubspot" download>Download coded template</a>
       </div>
     </section>
 

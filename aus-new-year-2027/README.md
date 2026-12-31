@@ -6,7 +6,9 @@
 
 Open `preview.html` to review the email locally. It uses “there” as the greeting fallback and shows the subscription controls in place. The HubSpot template supplies the live recipient data and URLs.
 
-In HubSpot Design Manager, install `aus-new-year-2027.html` as a coded email template. The template uses public HTTPS image and Inter font URLs from the campaign folder on GitHub Pages. Keep the HubL greeting and unsubscribe variables intact. Inter displays where the email client supports hosted fonts. The fallback is Arial.
+For the HubSpot Marketing rich text editor, use **Copy for HubSpot content** on the campaign page and paste into the module’s HTML/source view. This copies the table body without document tags, a style block, or a duplicate subscription footer. In the visual editor, select **[First Name]**, choose **Personalize → Contact → First Name**, and set a fallback such as “there”. HubSpot supplies its own footer links. Do not paste the downloadable coded template into a rich text module.
+
+The downloadable `aus-new-year-2027.html` is for HubSpot Design Manager. It uses public HTTPS images and Inter font URLs from the campaign folder on GitHub Pages. The fallback font is Arial.
 
 Create a Marketing Email using the published template. Set the subject, sender, office location and subscription type in HubSpot. Preview with a named contact and one with no first name, then send to a dedicated test contact. Confirm the program and website links, image loading, mobile layout and both subscription actions from that test send.
 
